@@ -11,6 +11,8 @@
 #include "game/component/core/interactive/toggle_component.hpp"
 #include "game/component/core/rendering/sprite_component.hpp"
 #include "game/component/shared/mechanical/lever_component.hpp"
+#include "game/construction/scene/outside_scene/entity/artillery_entity.hpp"
+#include "game/construction/shared/entity/environment/runtime_audio_entity.hpp"
 #include "game/contexts/system_context.hpp"
 
 
@@ -47,7 +49,11 @@ void System::Logic::Lever::Update(const SystemContext& context) noexcept
         lever.currentHeight += lever.velocity * context.deltaTime;
 
         transform.position.y = lever.currentHeight;
-        toggle.state = GetToggleState(toggle, lever, drag.isTarget);
+        const ToggleState newState = GetToggleState(toggle, lever, drag.isTarget);
+        if (newState == toggle.state) return;
+
+        toggle.state = newState;
+        Entity::RuntimeAudio::Create(context.store, context.registry, lever.switchedSound, transform);
     }
 }
 

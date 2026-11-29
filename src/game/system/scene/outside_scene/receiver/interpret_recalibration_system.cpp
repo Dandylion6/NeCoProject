@@ -8,11 +8,13 @@
 #include "core/runtime/resource_store.hpp"
 #include "entt/entity/fwd.hpp"
 #include "entt/entity/registry.hpp"
+#include "game/component/core/audio/audio_emitter_component.hpp"
 #include "game/component/core/interactive/toggle_component.hpp"
 #include "game/component/scene/comms_scene/radar_components.hpp"
 #include "game/component/scene/comms_scene/radio_component.hpp"
 #include "game/component/scene/outside_scene/receiver_component.hpp"
 #include "game/contexts/system_context.hpp"
+#include "game/system/core/audio/audio_emitter_system.hpp"
 #include "game/system/scene/comms_scene/radar/radar_screen_glitch_system.hpp"
 #include "game/system/scene/comms_scene/radio/radio_emitter_system.hpp"
 
@@ -46,6 +48,9 @@ void System::Receiver::Interpret::Recalibration::HandleMessage(
     // TODO: Add confirmation response
     receiver.message.clear();
     //ConfirmRecalibrationCommand(registry, resourceStore, receiver);
+
+    auto& emitter = context.registry.get<Component::AudioEmitter>(entity);
+    Audio::Emitter::PlayEmitter(emitter);
 };
 
 
@@ -53,12 +58,11 @@ void System::Receiver::Interpret::Recalibration::Update(const SystemContext& con
 {
     const entt::entity entity = entt::get_single<Component::Radar>(context.registry);
     auto& radar = context.registry.get<Component::Radar>(entity);
-    auto& toggle = context.registry.get<Component::Action::Toggle>(entity);
 
     if (!radar.isRecalibrating) return;
 
     if (radar.recalibrationTimeLeft <= 0.0f)
-        return Completed(context, radar, toggle);
+        return Completed(context, entity);
 
     radar.recalibrationTimeLeft -= context.deltaTime;
 }
@@ -79,14 +83,16 @@ void System::Receiver::Interpret::Recalibration::ConfirmCommand(
 }
 
 
-void System::Receiver::Interpret::Recalibration::Completed(
-    const SystemContext& context,
-    Component::Radar& radar,
-    Component::Action::Toggle& toggle
-)
+void System::Receiver::Interpret::Recalibration::Completed(const SystemContext& context, const entt::entity radarEntity)
 {
     // The amount of stability the radar machine regains after a successful recalibration.
     constexpr float STABILITY_INCREASE = 18.0f;
+
+    auto& radar = context.registry.get<Component::Radar>(radarEntity);
+    auto& toggle = context.registry.get<Component::Action::Toggle>(radarEntity);
+    auto& emitter = context.registry.get<Component::AudioEmitter>(radarEntity);
+
+    Audio::Emitter::StopEmitter(emitter);
 
     // TODO: Reboot sequence
     radar.isRecalibrating = false;

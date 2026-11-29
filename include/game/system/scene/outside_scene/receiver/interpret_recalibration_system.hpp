@@ -40,7 +40,7 @@ public:
 private:
 	// ------ Functions ------
 	static void ConfirmCommand(const SystemContext& context, Component::Receiver& receiver);
-	static void Completed(const SystemContext& context, Component::Radar& radar, Component::Action::Toggle& toggle);
+	static void Completed(const SystemContext& context, entt::entity radarEntity);
 
 };
 
