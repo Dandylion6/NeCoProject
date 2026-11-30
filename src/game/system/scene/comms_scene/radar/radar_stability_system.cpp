@@ -44,23 +44,22 @@ void System::Radar::Stability::Update(const SystemContext& context, AnomalyState
 
 	if (!GameState::IsNight(context.game.hour)) return;
 
-	const float degradationValue = GetDegradationValue(anomaly.attractionPercentage);
-	radar.stability -= degradationValue * context.deltaTime;
+	radar.stability -= GetDegradationValue(anomaly.attractionPercentage) * context.deltaTime;
 
-	radar.breakdownCheckTimer += context.deltaTime;
-	if (radar.breakdownCheckTimer >= 1.0f)
-		CheckBreakdown(context.registry, radar);
-
-	// TODO: Add effects for breakdown.
-	// Turns off the radar if stability is 0.
-	if (radar.stability <= 0.0f)
+	if (radar.stability > 0.0f)
 	{
-		toggle.state = Disabled;
-		return;
+	    radar.breakdownCheckTimer += context.deltaTime;
+        if (radar.breakdownCheckTimer >= 1.0f)
+            CheckBreakdown(context.registry, radar);
+
+	    UpdateBlipStability(context, anomaly, radar);
 	}
 
-	if (radar.nextGlitchSpawnSeconds <= 0.0f) SetRandomGlitchSpawnInterval(context.registry, radar);
-	UpdateBlipStability(context, anomaly, radar);
+	if (radar.stability <= 0.0f)
+	{
+	    radar.breakdownFadeSecondsLeft = Component::Radar::BREAKDOWN_FADE_SECONDS;
+		toggle.state = Disabled;
+	}
 }
 
 
@@ -74,7 +73,7 @@ void System::Radar::Stability::Restart(entt::registry& registry, const entt::ent
 void System::Radar::Stability::CheckBreakdown(entt::registry& registry, Component::Radar& radar)
 {
 	// The probability of spontaneous breakdown of the radar every minute.
-	constexpr Nc::Vector2f BREAKDOWN_CHANCE_PER_MINUTE_RANGE = Nc::Vector2f(3.0f, 64.0f);
+	constexpr Nc::Vector2f BREAKDOWN_CHANCE_PER_MINUTE_RANGE = Nc::Vector2f(1.0f, 33.0f);
 	constexpr Nc::Vector2f BREAKDOWN_STABILITY_RANGE = Nc::Vector2f(
 		Component::Radar::STABLE_LEVEL,
 		Component::Radar::UNSTABLE_LEVEL
@@ -83,9 +82,9 @@ void System::Radar::Stability::CheckBreakdown(entt::registry& registry, Componen
 
 	radar.breakdownCheckTimer = 0.0f;
 
-	auto& randomService = registry.ctx().get<Nc::Random>();
+	auto& random = registry.ctx().get<Nc::Random>();
 
-	const float deterministicValue = randomService.RangeFloat(0.0f, 100.0f);
+	const float deterministicValue = random.RangeFloat(0.0f, 100.0f);
 	const float stabilityCurve = Nc::Math::SineInOut(radar.stability * 0.01f) * 100.0f;
 
 	const float breakdownMapped = Nc::Math::ClampedRemap(
@@ -106,27 +105,36 @@ void System::Radar::Stability::UpdateBlipStability(
 	Component::Radar& radar
 )
 {
-	const bool isStable = radar.stability >= Component::Radar::STABLE_LEVEL;
-	const float secondsSinceLastGlitch = context.game.time - radar.lastGlitchTime;
+    const bool isStable = radar.stability >= Component::Radar::STABLE_LEVEL;
+	bool createNewGlitch = false;
 
-	bool spawnNewGlitch = false;
-	if (!isStable && secondsSinceLastGlitch >= radar.nextGlitchSpawnSeconds)
-	{
-		SetRandomGlitchSpawnInterval(context.registry, radar);
-		spawnNewGlitch = true;
-	}
+    if (!isStable)
+    {
+        if (radar.glitchWaitSecondsLeft <= 0.0f)
+        {
+            SetRandomGlitchWaitInterval(context.registry, radar);
+            createNewGlitch = true;
+        }
+
+        const float stability = std::clamp(radar.stability * 0.01f, 0.0f, 1.0f);
+        const float intervalScale = 1.0f - (1.0f - stability) * 0.7f;
+
+        radar.glitchWaitSecondsLeft -= context.deltaTime / intervalScale;
+    }
 
 #ifdef DEBUG_BUILD
 	bool commandGlitched = IsKeyPressed(KEY_G);
 #endif
 
-	uint8_t glitchCount = 0u;
+    auto& random = context.registry.ctx().get<Nc::Random>();
+
+	int glitchingBlipsCount = 0u;
+    entt::entity selectedBlip = entt::null;
+    int eligibleBlipsCount = 0u;
+
 	const auto view = context.registry.view<Component::Blip>();
 	for (auto [entity, blip] : view.each())
 	{
-		constexpr float ATTRACTION_GAIN = 1.2f;
-		constexpr float STABILITY_REDUCTION = 2.0f;
-
 #ifdef DEBUG_BUILD
 		if (commandGlitched && blip.state == Component::Blip::Stable)
 		{
@@ -136,30 +144,35 @@ void System::Radar::Stability::UpdateBlipStability(
 #endif
 
 		if (isStable)
-		{
-			// Will restore blip stability within 1 second.
 			blip.remainingGlitchSeconds = std::fminf(blip.remainingGlitchSeconds, 1.0f);
-			continue;
-		}
 
 		if (blip.state != Component::Blip::Stable)
 		{
-			++glitchCount;
+			++glitchingBlipsCount;
 			continue;
 		}
 
-		if (!spawnNewGlitch) continue;
-		if (!ShouldBlipGlitch(context.registry, view.size())) continue;
-
-		anomaly.attractionPercentage += ATTRACTION_GAIN;
-		radar.stability -= STABILITY_REDUCTION;
-
-		radar.lastGlitchTime = context.game.time;
-		spawnNewGlitch = false;
-		GlitchBlip(context, radar, blip, entity);
+        if (createNewGlitch)
+        {
+            ++eligibleBlipsCount;
+            if (random.RangeInt(1, eligibleBlipsCount) == 1)
+                selectedBlip = entity;
+        }
 	}
 
-	radar.glitchCount = glitchCount;
+    if (selectedBlip != entt::null)
+    {
+        constexpr float STABILITY_REDUCTION = 2.0f;
+        constexpr float ATTRACTION_GAIN = 1.2f;
+
+        auto& blip = context.registry.get<Component::Blip>(selectedBlip);
+        anomaly.attractionPercentage += ATTRACTION_GAIN;
+        radar.stability -= STABILITY_REDUCTION;
+        GlitchBlip(context, radar, blip, selectedBlip);
+        ++glitchingBlipsCount;
+    }
+
+	radar.glitchCount = glitchingBlipsCount;
 }
 
 
@@ -221,7 +234,7 @@ void System::Radar::Stability::GlitchBlip(
 }
 
 
-void System::Radar::Stability::SetRandomGlitchSpawnInterval(entt::registry& registry, Component::Radar& radar)
+void System::Radar::Stability::SetRandomGlitchWaitInterval(entt::registry& registry, Component::Radar& radar)
 {
 	// The base interval range for new glitches to appear. Measured in minutes.
 	constexpr Nc::Vector2f BASE_GLITCH_SPAWN_RANGE = Nc::Vector2f(0.8f, 1.6f);
@@ -235,5 +248,5 @@ void System::Radar::Stability::SetRandomGlitchSpawnInterval(entt::registry& regi
 	const float degradationScale = (100.0f - radar.stability) * 0.01f;
 	minutesToNextGlitch *= 1.0f - degradationScale * DEGRADATION_AFFECT_SCALE;
 
-	radar.nextGlitchSpawnSeconds = minutesToNextGlitch * 60.0f;
+	radar.glitchWaitSecondsLeft = minutesToNextGlitch * 60.0f;
 }

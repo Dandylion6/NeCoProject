@@ -21,8 +21,9 @@ void System::Audio::Emitter::Update(const SystemContext& context)
 
         UpdateEmitter(context.game.currentScene, emitter, transform);
 
-        const float newVolume = context.game.movingToScene != NullScene || emitter.ignoreScene ? 1.0f : 0.0f;
-        emitter.volumeFade = Nc::Math::SmoothApproach(emitter.volumeFade, newVolume, context.deltaTime, FADE_SPEED);
+        const bool shouldFadeOut = context.game.movingToScene == NullScene && !emitter.isSpacial;
+        const float targetFade = shouldFadeOut ? 1.0f : 0.0f;
+        emitter.volumeFade = Nc::Math::SmoothApproach(emitter.volumeFade, targetFade, context.deltaTime, FADE_SPEED);
     }
 }
 
@@ -53,44 +54,41 @@ void System::Audio::Emitter::UpdateEmitter(
     {
         emitter.attenuation = 0.0f;
         emitter.stereoPan = positionPan;
-        emitter.pitch = 1.0f;
         return;
     }
 
     if (!emitter.isSpacial)
     {
         emitter.attenuation = 1.0f;
+        emitter.stereoPan = 0.5f;
         return;
     }
 
     switch (SceneMath::GetConnectionDirection(currentScene, transform.boundScene)) {
-    case None: emitter.attenuation = 1.0f;
+    case None:
+        emitter.attenuation = 1.0f;
+        emitter.stereoPan = positionPan;
         break;
     case Up:
     case Down:
         emitter.attenuation = 0.12f;
         emitter.stereoPan = Nc::Math::Lerp(0.5f, positionPan, 0.8f);
-        emitter.pitch = 0.99f;
         break;
     case Left:
         emitter.attenuation = 0.55f;
         emitter.stereoPan = 1.0f;
-        emitter.pitch = 0.95f;
         break;
     case Right:
         emitter.attenuation = 0.55f;
         emitter.stereoPan = 0.0f;
-        emitter.pitch = 0.95f;
         break;
     case Front:
         emitter.attenuation = 0.4f;
         emitter.stereoPan = Nc::Math::Lerp(0.5f, positionPan, 0.5f);
-        emitter.pitch = 0.97f;
         break;
     case Back:
         emitter.attenuation = 0.6f;
         emitter.stereoPan = Nc::Math::Lerp(0.5f, positionPan, 0.2f);
-        emitter.pitch = 0.93f;
         break;
     }
 }

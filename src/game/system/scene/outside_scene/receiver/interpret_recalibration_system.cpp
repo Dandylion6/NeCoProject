@@ -8,11 +8,12 @@
 #include "core/runtime/resource_store.hpp"
 #include "entt/entity/fwd.hpp"
 #include "entt/entity/registry.hpp"
-#include "game/component/core/audio/audio_emitter_component.hpp"
+#include "game/component/core/transform_component.hpp"
 #include "game/component/core/interactive/toggle_component.hpp"
 #include "game/component/scene/comms_scene/radar_components.hpp"
 #include "game/component/scene/comms_scene/radio_component.hpp"
 #include "game/component/scene/outside_scene/receiver_component.hpp"
+#include "game/construction/shared/entity/environment/runtime_audio_entity.hpp"
 #include "game/contexts/system_context.hpp"
 #include "game/system/core/audio/audio_emitter_system.hpp"
 #include "game/system/scene/comms_scene/radar/radar_screen_glitch_system.hpp"
@@ -24,6 +25,10 @@ void System::Receiver::Interpret::Recalibration::HandleMessage(
     Component::Receiver& receiver
 )
 {
+    constexpr char HANDSHAKE_CLEAN[] = "assets/audio/object/radar/calibration/handshake_clean.wav";
+    constexpr char HANDSHAKE_CORRUPT_MID[] = "assets/audio/object/radar/calibration/handshake_corrupt_mid.wav";
+    constexpr char HANDSHAKE_CORRUPT_HEAVY[] = "assets/audio/object/radar/calibration/handshake_corrupt_heavy.wav";
+
     const entt::entity entity = entt::get_single<Component::Radar>(context.registry);
     auto& radar = context.registry.get<Component::Radar>(entity);
     const auto& toggle = context.registry.get<Component::Action::Toggle>(entity);
@@ -49,8 +54,14 @@ void System::Receiver::Interpret::Recalibration::HandleMessage(
     receiver.message.clear();
     //ConfirmRecalibrationCommand(registry, resourceStore, receiver);
 
-    auto& emitter = context.registry.get<Component::AudioEmitter>(entity);
-    Audio::Emitter::PlayEmitter(emitter);
+    std::string file;
+    if (radar.stability >= Component::Radar::STABLE_LEVEL) file = HANDSHAKE_CLEAN;
+    else if (radar.stability >= Component::Radar::HEALTHY_LEVEL) file = HANDSHAKE_CORRUPT_MID;
+    else file = HANDSHAKE_CORRUPT_HEAVY;
+
+    auto transform = context.registry.get<Component::Transform>(entity);
+    transform.boundScene = CommsRoom;
+    Entity::RuntimeAudio::Create(context.store, context.registry, file, transform, 0.1f);
 };
 
 
@@ -90,9 +101,6 @@ void System::Receiver::Interpret::Recalibration::Completed(const SystemContext& 
 
     auto& radar = context.registry.get<Component::Radar>(radarEntity);
     auto& toggle = context.registry.get<Component::Action::Toggle>(radarEntity);
-    auto& emitter = context.registry.get<Component::AudioEmitter>(radarEntity);
-
-    Audio::Emitter::StopEmitter(emitter);
 
     // TODO: Reboot sequence
     radar.isRecalibrating = false;

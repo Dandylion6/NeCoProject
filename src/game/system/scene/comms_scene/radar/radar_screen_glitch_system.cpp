@@ -12,7 +12,7 @@
 
 void System::Radar::ScreenGlitch::Update(const SystemContext& context)
 {
-    constexpr float BASE_VOLUME = 0.07;
+    constexpr float BASE_VOLUME = 0.07f;
     constexpr float GLITCH_VOLUME_MULTIPLIER = 1.46f;
 
     const entt::entity entity = entt::get_single<Component::Radar>(context.registry);
@@ -36,7 +36,10 @@ void System::Radar::ScreenGlitch::Update(const SystemContext& context)
         return;
     }
 
-    radar.screenGlitchWaitSecondsLeft -= context.deltaTime;
+    const float stability = std::clamp(radar.stability * 0.01f, 0.0f, 1.0f);
+    const float intervalScale = Nc::Math::Lerp(0.2f, 1.2f, stability);
+    radar.screenGlitchWaitSecondsLeft -= context.deltaTime / intervalScale;
+
     radar.screenGlitchSecondsLeft = std::max(radar.screenGlitchSecondsLeft - context.deltaTime, 0.0f);
 
     const float glitchAlpha = radar.screenGlitchSeconds > 0.0f ? radar.screenGlitchSecondsLeft / radar.screenGlitchSeconds : 0.0f;
@@ -58,7 +61,7 @@ void System::Radar::ScreenGlitch::StartGlitch(const SystemContext& context, floa
     constexpr auto DURATION_RANGE = Nc::Vector2f(0.12f, 0.64f);
     constexpr auto STRENGTH_RANGE = Nc::Vector2f(0.1f, 0.6f);
 
-    auto& randomService = context.registry.ctx().get<Nc::Random>();
+    auto& random = context.registry.ctx().get<Nc::Random>();
 
     const entt::entity entity = entt::get_single<Component::Radar>(context.registry);
     auto& radar = context.registry.get<Component::Radar>(entity);
@@ -67,10 +70,10 @@ void System::Radar::ScreenGlitch::StartGlitch(const SystemContext& context, floa
     radar.screenGlitchStrength = Nc::Math::Lerp(STRENGTH_RANGE.x, STRENGTH_RANGE.y, intensity);
     radar.screenGlitchSecondsLeft = radar.screenGlitchSeconds;
 
-    intensity += randomService.RangeFloat(-0.1f, 0.1f); // Skew the duration slightly.
+    intensity += random.RangeFloat(-0.1f, 0.1f); // Skew the duration slightly.
     intensity = std::max(intensity, 0.0f);
     radar.screenGlitchWaitSecondsLeft =  Nc::Math::Lerp(WAIT_RANGE.x, WAIT_RANGE.y, intensity);
     radar.screenGlitchWaitSecondsLeft *= Nc::Math::Lerp(0.2f, 1.2f, radar.stability * 0.01f);
 
-    radar.screenGlitchReversed = randomService.RangeFloat(0.0f, 1.0f) < 0.5f;
+    radar.screenGlitchReversed = random.RangeFloat(0.0f, 1.0f) < 0.5f;
 }

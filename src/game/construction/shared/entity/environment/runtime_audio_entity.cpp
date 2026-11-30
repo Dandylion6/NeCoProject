@@ -1,7 +1,9 @@
 #include "game/construction/shared/entity/environment/runtime_audio_entity.hpp"
 
 #include "core/runtime/resource_store.hpp"
+#include "game/component/core/transform_component.hpp"
 #include "game/component/core/audio/audio_component.hpp"
+#include "game/component/core/audio/audio_emitter_component.hpp"
 #include "game/system/core/audio/audio_emitter_system.hpp"
 
 
@@ -15,6 +17,7 @@ Nc::ResourceStore& store,
     bool ignoreScene
 ) noexcept
 {
+    if (sound.empty()) return entt::null;
 
     const entt::entity entity = registry.create();
 

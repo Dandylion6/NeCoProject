@@ -186,4 +186,13 @@ inline float BackOut(const float linearValue) noexcept
 	const float inverse = linearValue - 1.0f;
 	return 1.0f + ADJUSTED * std::pow(inverse, 3.0f) + OVERSHOOT * std::pow(inverse, 2.0f);
 }
+
+
+inline float BackIn(const float linearValue) noexcept
+{
+    constexpr float OVERSHOOT = 1.70158f;
+    constexpr float ADJUSTED = OVERSHOOT + 1.0f;
+
+    return ADJUSTED * std::pow(linearValue, 3.0f) - OVERSHOOT * std::pow(linearValue, 2.0f);
+}
 }

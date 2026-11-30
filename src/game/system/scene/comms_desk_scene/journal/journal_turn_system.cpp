@@ -4,6 +4,7 @@
 #include "core/runtime/entity_helpers.hpp"
 #include "core/runtime/resource_store.hpp"
 #include "entt/entity/registry.hpp"
+#include "game/component/core/transform_component.hpp"
 #include "game/component/core/interactive/drag_action_component.hpp"
 #include "game/component/scene/comms_desk_scene/journal_component.hpp"
 #include "game/construction/scene/outside_scene/entity/artillery_entity.hpp"
@@ -45,7 +46,7 @@ void System::Journal::Turn::Update(const SystemContext& context) noexcept
 
 void System::Journal::Turn::PlayTurnSound(const SystemContext& context, const Component::Transform& transform) noexcept
 {
-    constexpr auto VOLUME_RANGE = Nc::Vector2f(0.7f, 0.9f);
+    constexpr auto VOLUME_RANGE = Nc::Vector2f(0.6f, 0.8f);
     constexpr std::array<std::string_view, 3> TURN_SOUNDS = {
         "assets/audio/object/paper/turn_page_0.wav",
         "assets/audio/object/paper/turn_page_1.wav",

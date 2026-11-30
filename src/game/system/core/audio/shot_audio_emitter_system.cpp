@@ -22,7 +22,7 @@ void System::Audio::ShotEmitter::Update(const SystemContext& context)
             if (CanStop(audio))
             {
                 PauseSound(audio.sound);
-                emitter.state = Component::AudioEmitter::Playing;
+                emitter.state = Component::AudioEmitter::Paused;
             }
             continue;
         }
@@ -54,8 +54,19 @@ void System::Audio::ShotEmitter::Update(const SystemContext& context)
             if (CanStop(audio)) StopSound(audio.sound);
             break;
         case Component::AudioEmitter::Playing:
-            if (CanPlay(audio)) PlaySound(audio.sound);
-            break;
+            {
+                if (!IsSoundValid(audio.sound)) break;
+
+                const float volume = emitter.volume
+                    * (1.0f - emitter.volumeFade)
+                    * (1.0f - emitter.attenuation);
+
+                SetSoundPan(audio.sound, emitter.stereoPan);
+                SetSoundVolume(audio.sound, volume);
+
+                if (CanPlay(audio)) PlaySound(audio.sound);
+                break;
+            }
         case Component::AudioEmitter::Paused:
             if (CanPlay(audio))
             {

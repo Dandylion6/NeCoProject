@@ -1,8 +1,6 @@
 #include "game/system/shared/input/move_region_system.hpp"
 
-#include "core/runtime/resource_store.hpp"
 #include "entt/entity/registry.hpp"
-#include "game/component/core/audio/audio_component.hpp"
 #include "game/component/core/audio/audio_emitter_component.hpp"
 #include "game/component/core/interactive/click_action_component.hpp"
 #include "game/component/shared/input/move_region_component.hpp"
@@ -25,7 +23,7 @@ void System::Input::MoveRegion::Update(const SystemContext& context)
 
 		context.game.movingToScene = region.nextScene;
 
-        UI::MoveTransition::StartMoveScene(sceneContext, region.moveTime);
 		Audio::Emitter::PlayEmitter(emitter);
+        UI::MoveTransition::StartMoveScene(sceneContext, region.moveTime);
     }
 }

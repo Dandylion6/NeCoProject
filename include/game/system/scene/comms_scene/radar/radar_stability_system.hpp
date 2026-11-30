@@ -39,7 +39,7 @@ private:
 		entt::entity entity
 	);
 
-	static void SetRandomGlitchSpawnInterval(entt::registry& registry, Component::Radar& radar);
+	static void SetRandomGlitchWaitInterval(entt::registry& registry, Component::Radar& radar);
 };
 
 }

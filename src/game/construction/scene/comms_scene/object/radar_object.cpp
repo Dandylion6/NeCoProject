@@ -15,6 +15,7 @@
 #include "game/component/core/interactive/toggle_component.hpp"
 #include "game/component/core/rendering/sprite_component.hpp"
 #include "game/component/core/rendering/text_component.hpp"
+#include "game/component/core/rendering/lighting/point_light_component.hpp"
 #include "game/component/core/serialization/address_component.hpp"
 #include "game/component/scene/comms_scene/radar_components.hpp"
 #include "game/component/shared/mechanical/machine_component.hpp"
@@ -40,7 +41,13 @@ Object::Radar::Data Object::Radar::Create(const SceneContext& context) noexcept
 
     const entt::entity entity = context.registry.create();
 
-    context.registry.emplace<Component::Transform>(entity, RadarScene);
+    context.registry.emplace<Component::Transform>(
+        entity,
+        RadarScene,
+        RADAR_POSITION,
+        Nc::Bounds::SizeOf(RADAR_BOUNDS),
+        Nc::Bounds::CenterOf(RADAR_BOUNDS)
+    );
 
     const Texture2D& texture = context.store.GetTexture(FILE_PATH);
     context.registry.emplace<Component::Sprite>(entity, texture);
@@ -215,6 +222,8 @@ entt::entity Object::Radar::PowerButton::Create(const SceneContext& context) noe
 
 entt::entity Object::Radar::Screen::Create(const SceneContext& context) noexcept
 {
+    constexpr auto LIGHT_COLOR = Palette::RADAR_COLOR;
+
     constexpr char SCREEN_ALBEDO_PATH[] = "assets/environment/objects/radar/radar_crt_screen_albedo.png";
     constexpr char SCREEN_NORMAL_PATH[] = "assets/environment/objects/radar/radar_crt_screen_normal.png";
     constexpr char SCREEN_AO_PATH[] = "assets/environment/objects/radar/radar_crt_screen_ao.png";
@@ -237,6 +246,8 @@ entt::entity Object::Radar::Screen::Create(const SceneContext& context) noexcept
 
     auto& emitter = context.registry.emplace<Component::AudioEmitter>(entity, 0.0f);
     System::Audio::Emitter::PlayEmitter(emitter);
+
+    context.registry.emplace<Component::Light::Point>(entity, Nc::RGBa(LIGHT_COLOR), -1.0f, 280.0f, 1.0f, 0.0f);
 
     return entity;
 }

@@ -1,5 +1,4 @@
 #pragma once
-#include "game/component/core/transform_component.hpp"
 #include "game/state/scene.hpp"
 struct GameState;
 struct SystemContext;
@@ -7,6 +6,7 @@ struct SystemContext;
 
 namespace Component
 {
+struct Transform;
 struct AudioEmitter;
 }
 

@@ -79,7 +79,7 @@ void System::Radar::Buttons::Toggle(const SystemContext& context)
     case On:
         ScreenGlitch::StartGlitch(context, 0.4f);
         radar.isTurningOff = true;
-        radar.turningOffSecondsLeft = 0.16f;
+        radar.turningOffSecondsLeft = Component::Radar::TURNING_OFF_SECONDS;
         break;
     }
 }

@@ -14,6 +14,8 @@ struct Radar final
 {
 	// The time it takes to recalibrate the radar machine in seconds.
 	static constexpr float RECALIBRATION_TIME = 18.0f;
+    static constexpr float BREAKDOWN_FADE_SECONDS = 0.3f;
+    static constexpr float TURNING_OFF_SECONDS = 0.14f;
 	static constexpr float STABLE_LEVEL = 70.0f;
 	static constexpr float HEALTHY_LEVEL = 45.0f;
 	static constexpr float UNSTABLE_LEVEL = 15.0f;
@@ -29,13 +31,14 @@ struct Radar final
 	float stability = 100.0f;
 	// Remaining seconds of recalibration.
 	float recalibrationTimeLeft = 0.0f;
+    float screenBrightness = 1.0f;
     float screenGlitchSecondsLeft = 0.0f;
     float screenGlitchSeconds = 0.2f;
     float screenGlitchWaitSecondsLeft = 0.0f;
     float screenGlitchStrength = 0.0f;
-	float nextGlitchSpawnSeconds = 0.0f;
-	float lastGlitchTime = 0.0f;
+	float glitchWaitSecondsLeft = 0.0f;
 	float breakdownCheckTimer = 0.0f;
+    float breakdownFadeSecondsLeft = 0.0f;
     float turningOffSecondsLeft = 0.0f;
 	uint8_t glitchCount = 0u;
 	bool isRecalibrating = false;
